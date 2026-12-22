@@ -5,6 +5,7 @@ La clé API est ajoutée automatiquement par le proxy réseau de l'environnement
 ce script n'en contient aucune et n'en lit aucune.
 
 Usage :
+  python3 send.py brouillon <fichier.html> <numéro> <nb_avis> -> brouillon + test au propriétaire (tâche du lundi)
   python3 send.py listes                 -> affiche les listes Brevo
   python3 send.py test  <fichier.html>   -> envoie à la liste « Radar - Test » (vous seul)
   python3 send.py abonnes <fichier.html> -> envoie à la liste « Radar - Abonnés »
@@ -52,6 +53,23 @@ def expediteur():
     sys.exit("Aucun expéditeur validé dans Brevo : ajoutez et validez une adresse dans Brevo > Expéditeurs.")
 
 
+def brouillon_et_test(fichier, numero, nb_avis):
+    """Crée le brouillon de campagne (sans destinataires) et envoie un test au propriétaire du compte."""
+    compte = call("GET", "/account")
+    if compte.get("companyName") != "AKBC Consulting":
+        sys.exit(f"Compte Brevo inattendu : {compte.get('companyName')}. Rien n'a été créé.")
+    html = Path(fichier).read_text()
+    camp = call("POST", "/emailCampaigns", {
+        "name": f"Radar Marchés CI n°{numero} (brouillon)",
+        "subject": f"Radar Marchés CI n°{numero} : les appels d'offres ouverts cette semaine",
+        "previewText": f"{nb_avis} appels d'offres ouverts en Côte d'Ivoire, triés par secteur.",
+        "sender": {"id": 1, "name": CONFIG.get("expediteur_nom", "Radar Marchés CI")},
+        "htmlContent": html,
+    })
+    call("POST", f"/emailCampaigns/{camp['id']}/sendTest", {"emailTo": [compte["email"]]})
+    print(json.dumps({"brouillon": camp["id"], "test_envoye_a": "propriétaire du compte"}, ensure_ascii=False))
+
+
 def envoyer(cible, fichier):
     if cible == "abonnes" and not CONFIG.get("envoi_abonnes_autorise"):
         sys.exit("Envoi aux abonnés désactivé (config.json). Rien n'a été envoyé.")
@@ -73,6 +91,8 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "listes":
         for l in call("GET", "/contacts/lists?limit=50").get("lists", []):
             print(l["id"], l["name"], l.get("uniqueSubscribers"))
+    elif len(sys.argv) == 5 and sys.argv[1] == "brouillon":
+        brouillon_et_test(sys.argv[2], sys.argv[3], sys.argv[4])
     elif len(sys.argv) == 3 and sys.argv[1] in LISTES:
         envoyer(sys.argv[1], sys.argv[2])
     else:
