@@ -47,7 +47,7 @@ def card(a):
 
 
 def main():
-    avis = json.loads((ROOT / "data" / "avis.json").read_text())
+    avis = [a for a in json.loads((ROOT / "data" / "avis.json").read_text()) if not a.get("individuel")]
     groups = defaultdict(list)
     for a in avis:
         groups[a["secteur"]].append(a)
@@ -74,7 +74,7 @@ def main():
 </td></tr>
 <tr><td style="padding:16px 28px 0">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eff4ff;border-radius:8px"><tr><td style="padding:16px 18px;font-size:14px;line-height:1.6">
-    <b>{len(avis)} avis ouverts</b> cette semaine, dont <b style="color:#b42318">{len(urgents)} qui se ferment dans moins de 7 jours</b>.<br>
+    <b>{len(avis)} avis ouverts</b> cette semaine, dont <b style="color:#b42318">{len(urgents)} {'qui se ferme' if len(urgents) == 1 else 'qui se ferment'} dans moins de 7 jours</b>.<br>
     Sources : {e(', '.join(sources))}.
   </td></tr></table>
 </td></tr>

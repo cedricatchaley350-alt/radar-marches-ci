@@ -154,6 +154,9 @@ def abidjan_net():
     return out
 
 
+AUTRES_VILLES = re.compile(r"dakar|ziguinchor|kaolack|bamako|sikasso|mopti|niamey|zinder|ouagadougou|bobo|lom[eé]|kara\b|cotonou|parakou|bissau|s[eé]n[eé]gal|mali\b|niger\b|burkina|togo|b[eé]nin|guin[eé]e", re.I)
+
+
 def bceao():
     """BCEAO (marchés de la banque centrale, ouverts aux entreprises de l'UEMOA)."""
     base = "https://www.bceao.int"
@@ -170,6 +173,8 @@ def bceao():
             continue
         p = re.search(r"Publi\S* le (\d{1,2})\s+(\w+)\s+(\d{4})", txt, flags=re.I)
         title = re.sub(r"^(?:N° )?[A-Z0-9/]+/\d{4}\s+", "", m.group(4)).strip()
+        if AUTRES_VILLES.search(title) and not re.search(r"abidjan|bouak|yamoussoukro|san[- ]p[eé]dro|daloa|korhogo|man\b|c[oô]te d.ivoire", title, flags=re.I):
+            continue  # marché situé dans un autre pays de l'UEMOA
         out.append({"source": "BCEAO (marché régional UEMOA)", "id": "bceao-" + href.rsplit("/", 1)[-1][:60],
                     "titre": title, "type": "Appel d'offres", "acheteur": "BCEAO", "projet": "",
                     "publie": parse_fr_date(*p.groups()) if p else "", "date_limite": dl, "lien": href})
